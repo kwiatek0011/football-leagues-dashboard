@@ -2780,7 +2780,7 @@ with tab_defensywa:
 # TAB 4: DYSTRYBUCJA I PODANIA (Z OBSŁUGĄ FILTRA KOLEJEK)
 # =========================================================================
 with tab_podania:
-    st.header("🎯 Passing, Distribution & Possession Stats" if selected_lang == "EN" else "🎯 Statystyki Podań, Dystrybucji i Posiadania Piłki")
+    st.header(" Passing, Distribution & Possession Stats" if selected_lang == "EN" else " Statystyki Podań, Dystrybucji i Posiadania Piłki")
     st.caption("Comprehensive analysis of build-up style, territorial dominance, and opponent metrics." if selected_lang == "EN" else "Kompleksowa analiza kontroli tempa gry: styl budowania akcji, dominacja terytorialna oraz zestawienie z grą rywali.")
 
     # 1. KONTROLER ZAKRESU KOLEJEK
