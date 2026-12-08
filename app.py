@@ -56,6 +56,7 @@ TRANSLATIONS = {
         "att_opt21": "Oddane strzały ogółem (Total Shots)",
         "att_opt22": "Oddane strzały celne (Shots on Target)",
         "att_opt23": "Kontakty w polu karnym przeciwnika (Touches in Opp Box)",
+        "att_opt24": "Wywalczone rzuty rożne (Corners Won)",
         "def_select": "🛡️ Wybierz moduł analizy defensywnej:",
     "def_opt1": "Tabela Główna Defensywy",
     "def_opt2": "1. Ogólne xGA na mecz (Dopuszczona jakość szans)",
@@ -79,6 +80,7 @@ TRANSLATIONS = {
     "def_opt20": "xAGOT vs Bramki Stracone (Goals Prevented / Bramkarz)",
     "def_opt21": " Kontakty rywali w naszym polu karnym (Opponent Box Touches)",
     "def_opt22": "Przyczyny traconych goli: Analiza 5 czynników (Bloki 5-drużynowe)",
+    "def_opt23": "15. Dopuszczone rzuty rożne rywala (Corners Conceded)",
 
     "pass_select": "Wybierz perspektywę analityczną:",
     "pass_opt1": "1. Tabela Zbiorcza Dystrybucji (Własne vs Przeciwko)",
@@ -148,6 +150,7 @@ TRANSLATIONS = {
         "att_opt21": "Total Shots per Match",
         "att_opt22": "Shots on Target per Match",
         "att_opt23": "Touches in Opposition Box per Match",
+        "att_opt24": "Corners Won per Match",
         "def_select": "🛡️ Select defensive analysis module:",
     "def_opt1": "Main Defensive Table",
     "def_opt2": "1. Total Expected Goals Against (xGA / 90)",
@@ -171,6 +174,7 @@ TRANSLATIONS = {
     "def_opt20": "xAGOT vs Goals Conceded (Goalkeeper Goals Prevented)",
     "def_opt21": "Opponent Touches in Our Box / 90",
     "def_opt22": "Goals Conceded Drivers: 5-Factor Analysis (5-Team Blocks)",
+    "def_opt23": "15. Corners Conceded / 90",
 
     "pass_select": "Select distribution perspective:",
     "pass_opt1": "1. Full Distribution Table (For vs Against)",
@@ -1139,7 +1143,7 @@ def render_metric_bar_and_paper(df, col_name, title_chart, title_paper, value_he
     sorted_df = full_sorted_df if show_all else full_sorted_df.head(20)
 
     # 5. Wykres słupkowy
-    is_int_stat = any(k in active_value_header.lower() for k in ["strzał", "shot", "szans", "chance", "podan", "pass", "długie", "long", "odbiór", "tackle", "faule", "foul", "gole", "goals","kontakt", "touch"])
+    is_int_stat = any(k in active_value_header.lower() for k in ["strzał", "shot", "szans", "chance", "podan", "pass", "długie", "long", "odbiór", "tackle", "faule", "foul", "gole", "goals","kontakt", "touch", "rożn", "corner"])
 
     fig = go.Figure()
     fig.add_trace(go.Bar(
@@ -1846,7 +1850,7 @@ with tab_ofensywa:
 
     ofensywa_widok = st.selectbox(
         t("att_select"),
-        [t(f"att_opt{i}") for i in range(1, 24)],
+        [t(f"att_opt{i}") for i in range(1, 25)],
         key="sb_ofensywa_submodules"
     )
     st.markdown("---")
@@ -2174,6 +2178,32 @@ with tab_ofensywa:
             yaxis_title="Kontakty" if selected_lang == "PL" else "Touches"
         )
 
+       # 24. Wywalczone rzuty rożne
+    elif ofensywa_widok == t("att_opt24"):
+        st.subheader("Corners Won per Match" if selected_lang == "EN" else "Wywalczone rzuty rożne (Średnia / Mecz)")
+        st.caption(
+            "Ranking of teams winning the most corner kicks per 90 minutes along with match-by-match trajectory."
+            if selected_lang == "EN" else
+            "Zestawienie drużyn wywalczających najwięcej rzutów rożnych na mecz wraz z dynamiką w poszczególnych kolejkach."
+        )
+        render_metric_bar_and_paper(
+            df=att_team_stats,
+            col_name="Rzuty_Rozne",
+            title_chart="Corners Won per Match Rankings",
+            title_paper="Corners Won Rankings",
+            value_header="Corners / 90" if selected_lang == "EN" else "Rożne / 90",
+            color_scale="Blues",
+            sort_asc=False
+        )
+        render_metric_trend_chart(
+            matches_df=att_matches,
+            team_stats=att_team_stats,
+            match_col="Corners",
+            avg_col="Rzuty_Rozne",
+            metric_label="Wywalczone Rzuty Rożne" if selected_lang == "PL" else "Corners Won",
+            yaxis_title="Rzuty Rożne" if selected_lang == "PL" else "Corners"
+        )
+
 
 
 
@@ -2227,7 +2257,7 @@ with tab_defensywa:
 
     defensywa_widok = st.selectbox(
         t("def_select"),
-        [t(f"def_opt{i}") for i in range(1, 23)],
+        [t(f"def_opt{i}") for i in range(1, 24)],
         key="sb_def_analytics_view"
     )
     st.markdown("---")
@@ -2777,6 +2807,33 @@ with tab_defensywa:
             st.dataframe(df_ga_drivers[show_cols], use_container_width=True, hide_index=True)
         else:
             st.info("Zbyt mało rozegranych spotkań, aby wyznaczyć profile utraty bramek.")
+
+        # 23. Dopuszczone rzuty rożne rywala
+    elif defensywa_widok == t("def_opt23"):
+        st.subheader("Corners Conceded per Match" if selected_lang == "EN" else "Dopuszczone rzuty rożne rywala (Średnia / Mecz)")
+        st.caption(
+            "Lower value = Better box & flank protection; opponents win fewer corner kicks."
+            if selected_lang == "EN" else
+            "Mniejsza wartość = lepsza kontrola bocznych sektorów i pola karnego; rywale wywalczają mniej rzutów rożnych."
+        )
+        render_metric_bar_and_paper(
+            df=def_team_stats,
+            col_name="Corners_Against_Mean",
+            title_chart="Corners Conceded per Match Rankings (Lower = Better)",
+            title_paper="Corners Conceded",
+            value_header="Opp Corners / 90" if selected_lang == "EN" else "Rożne rywala / 90",
+            color_scale="Reds_r",
+            sort_asc=True
+        )
+        render_metric_trend_chart(
+            matches_df=def_matches,
+            team_stats=def_team_stats,
+            match_col="Corners_Against",
+            avg_col="Corners_Against_Mean",
+            metric_label="Dopuszczone Rzuty Rożne" if selected_lang == "PL" else "Corners Conceded",
+            yaxis_title="Rzuty Rożne" if selected_lang == "PL" else "Corners"
+        )
+        
 
 # =========================================================================
 # TAB 4: DYSTRYBUCJA I PODANIA (Z OBSŁUGĄ FILTRA KOLEJEK)
@@ -7753,6 +7810,8 @@ with tab_zaleznosci:
             "Possession %": "Posiadanie",
             "Passes / 90": "Podania_ogolem",
             "Box Shots": "Strzaly_z_pola_karnego",
+            "Corners Won": "Rzuty_Rozne",
+            "Corners Conceded": "Corners_Against_Mean",
             "Long Balls": "Long_Balls_Mean",
             "Duels Won": "Pojedynki_Wygrane"
         }
@@ -7766,6 +7825,8 @@ with tab_zaleznosci:
             "Posiadanie %": "Posiadanie",
             "Podania / 90": "Podania_ogolem",
             "Strz. z Szesnastki": "Strzaly_z_pola_karnego",
+            "Rożne (Własne)": "Rzuty_Rozne",
+            "Rożne Rywala": "Corners_Against_Mean",
             "Długie Piłki": "Long_Balls_Mean",
             "Wygrane Pojedynki": "Pojedynki_Wygrane"
         }
