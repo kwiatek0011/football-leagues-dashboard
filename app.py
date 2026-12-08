@@ -90,6 +90,7 @@ TRANSLATIONS = {
     "pass_opt7": "7. Efektywność rozegrania: Co ile podań pada gol? (Passes per Goal)",
     "pass_opt8": "8. Matryca Kontroli: Podania na połowie rywala vs Podania rywala u nas",
     "pass_opt9": "9. Profil Drużyny: Wykres mecz po meczu (Własne vs Rywal)",
+    "pass_opt10": "10. Konwersja w ataku: Podania na połowie rywala vs Kontakty w polu karnym",
        
 
 
@@ -181,6 +182,7 @@ TRANSLATIONS = {
     "pass_opt7": "7. Passing Efficiency: Passes per Goal (PpG)",
     "pass_opt8": "8. Control Matrix: Passes in Opp Half vs Conceded at Home",
     "pass_opt9": "9. Match-by-Match Passing Profile (Team vs Opponent)",
+    "pass_opt10": "10. Final Third Efficiency: Opp Half Passes vs Box Touches",
 
 
 
@@ -2823,7 +2825,7 @@ with tab_podania:
 
     podania_widok = st.selectbox(
         t("pass_select"),
-        [t(f"pass_opt{i}") for i in range(1, 10)],
+        [t(f"pass_opt{i}") for i in range(1, 11)],
         key="sb_passes_view"
     )
     st.markdown("---")
@@ -3064,6 +3066,165 @@ with tab_podania:
             legend=dict(orientation="h", y=1.02, x=1)
         )
         st.plotly_chart(fig_p_trend, use_container_width=True)
+
+        # 10. Konwersja: Podania na połowie rywala vs Kontakty w polu karnym
+    elif podania_widok == t("pass_opt10"):
+        st.subheader(
+            "Final Third Efficiency: Opp Half Passes vs Box Touches"
+            if selected_lang == "EN" else
+            "Konwersja gry na połowie rywala w kontakty w polu karnym"
+        )
+        st.caption(
+            "Measures how many opponent-half passes translate into touches inside the penalty box."
+            if selected_lang == "EN" else
+            "Sprawdź, ile kontaktów w szesnastce rywala przypada na jedno podanie na jego połowie oraz które drużyny robią z podań największy użytek."
+        )
+
+        df_conv = pass_team_stats.copy()
+        df_conv["Kontakty_na_podanie"] = df_conv.apply(
+            lambda r: round(r["Box_Touches_Mean"] / r["Passes_Opp_Half_Mean"], 3) if r["Passes_Opp_Half_Mean"] > 0 else 0.0,
+            axis=1
+        )
+        df_conv["Kontakty_na_100_podan"] = (df_conv["Kontakty_na_podanie"] * 100).round(1)
+        df_conv["Podania_na_kontakt"] = df_conv.apply(
+            lambda r: round(r["Passes_Opp_Half_Mean"] / r["Box_Touches_Mean"], 2) if r["Box_Touches_Mean"] > 0 else 0.0,
+            axis=1
+        )
+
+        # Korelacja i regresja liniowa w skali ligi
+        x_opp = df_conv["Passes_Opp_Half_Mean"].astype(float)
+        y_box = df_conv["Box_Touches_Mean"].astype(float)
+        raw_r = x_opp.corr(y_box) if (x_opp.std() > 1e-9 and y_box.std() > 1e-9) else 0.0
+        r_val = 0.0 if pd.isna(raw_r) else float(raw_r)
+
+        c1, c2, c3 = st.columns(3)
+        c1.metric(
+            "Correlation (r) / R²" if selected_lang == "EN" else "Korelacja (r) / R²",
+            f"{r_val:+.2f} ({r_val**2:.0%})"
+        )
+        c2.metric(
+            "Avg Box Touches / 1 Opp Half Pass" if selected_lang == "EN" else "Śr. kontaktów w polu / 1 podanie",
+            f"{df_conv['Kontakty_na_podanie'].mean():.3f}",
+            f"{df_conv['Kontakty_na_100_podan'].mean():.1f} / 100 podań" if selected_lang == "PL" else f"{df_conv['Kontakty_na_100_podan'].mean():.1f} / 100 passes"
+        )
+        c3.metric(
+            "Avg Opp Half Passes / 1 Box Touch" if selected_lang == "EN" else "Śr. podań na poł. rywala / 1 kontakt",
+            f"{df_conv['Podania_na_kontakt'].mean():.2f}"
+        )
+
+        st.markdown("---")
+
+        # WYKRES 1: Rozrzut + Linia trendu (kto konwertuje lepiej niż przewiduje wolumen podań)
+        fig_conv_sc = go.Figure()
+        fig_conv_sc.add_vline(x=x_opp.mean(), line_dash="dash", line_color="#475569", line_width=1.2)
+        fig_conv_sc.add_hline(y=y_box.mean(), line_dash="dash", line_color="#475569", line_width=1.2)
+
+        has_trend = len(x_opp) > 1 and np.var(x_opp.to_numpy()) > 0
+        if has_trend:
+            a_c, b_c = np.polyfit(x_opp.to_numpy(), y_box.to_numpy(), 1)
+            x_line = np.linspace(x_opp.min() * 0.95, x_opp.max() * 1.05, 50)
+            fig_conv_sc.add_trace(go.Scatter(
+                x=x_line, y=a_c * x_line + b_c, mode="lines",
+                name="Trend ligowy (OLS)" if selected_lang == "PL" else "League Trend (OLS)",
+                line=dict(color="#F59E0B", width=2, dash="dash"), hoverinfo="skip"
+            ))
+
+        for _, r in df_conv.iterrows():
+            xv = float(r["Passes_Opp_Half_Mean"])
+            yv = float(r["Box_Touches_Mean"])
+            if has_trend:
+                pt_col = "#10B981" if yv >= (a_c * xv + b_c) else "#EF4444"
+            else:
+                pt_col = "#38BDF8"
+
+            fig_conv_sc.add_trace(go.Scatter(
+                x=[xv], y=[yv], mode="markers+text", text=[r["Team"]], textposition="top center",
+                textfont=dict(size=10, color="#E2E8F0"),
+                marker=dict(size=12, color=pt_col, line=dict(width=1, color="#0F172A")),
+                hovertemplate=(
+                    f"<b>{r['Team']}</b><br>"
+                    f"{'Podania na połowie rywala' if selected_lang == 'PL' else 'Opp Half Passes'}: <b>{xv:.1f}</b><br>"
+                    f"{'Kontakty w polu karnym' if selected_lang == 'PL' else 'Box Touches'}: <b>{yv:.1f}</b><br>"
+                    f"{'Kontaktów / 1 podanie' if selected_lang == 'PL' else 'Touches / 1 Pass'}: <b>{r['Kontakty_na_podanie']:.3f}</b><br>"
+                    f"{'Podań / 1 kontakt' if selected_lang == 'PL' else 'Passes / 1 Touch'}: <b>{r['Podania_na_kontakt']:.2f}</b><extra></extra>"
+                ),
+                showlegend=False
+            ))
+
+        fig_conv_sc.update_layout(
+            height=560, template="plotly_dark", paper_bgcolor="#0E1117", plot_bgcolor="#161B22",
+            title=dict(
+                text=f"<b>Podania na połowie rywala vs Kontakty w polu karnym (r = {r_val:+.2f})</b>"
+                if selected_lang == "PL" else
+                f"<b>Opp Half Passes vs Box Touches (r = {r_val:+.2f})</b>",
+                x=0.03, y=0.96, font=dict(size=15, color="#FFFFFF")
+            ),
+            xaxis=dict(title="Podania na połowie rywala / mecz" if selected_lang == "PL" else "Opp Half Passes / 90", showgrid=True, gridcolor="#21262D"),
+            yaxis=dict(title="Kontakty w polu karnym / mecz" if selected_lang == "PL" else "Box Touches / 90", showgrid=True, gridcolor="#21262D"),
+            margin=dict(l=60, r=40, t=60, b=50)
+        )
+        st.plotly_chart(fig_conv_sc, use_container_width=True)
+
+        # WYKRES 2: Ranking słupkowy konwersji
+        conv_opts = [
+            "Kontakty w polu karnym na 1 podanie (więcej = lepiej)",
+            "Podania na połowie rywala potrzebne na 1 kontakt (mniej = lepiej)"
+        ] if selected_lang == "PL" else [
+            "Box Touches per 1 Opp Half Pass (Higher = More Direct)",
+            "Opp Half Passes Needed per 1 Box Touch (Lower = More Direct)"
+        ]
+        conv_mode = st.radio(
+            "Kryterium rankingu:" if selected_lang == "PL" else "Ranking metric:",
+            conv_opts, horizontal=True, key="radio_pass_to_box_mode"
+        )
+
+        if conv_mode == conv_opts[0]:
+            df_bar_c = df_conv.sort_values(by="Kontakty_na_podanie", ascending=False).reset_index(drop=True)
+            bar_col, bar_color, fmt_txt = "Kontakty_na_podanie", "#10B981", ".3f"
+            x_lbl = "Kontakty w polu karnym / 1 podanie" if selected_lang == "PL" else "Box Touches / 1 Pass"
+        else:
+            df_bar_c = df_conv.sort_values(by="Podania_na_kontakt", ascending=True).reset_index(drop=True)
+            bar_col, bar_color, fmt_txt = "Podania_na_kontakt", "#38BDF8", ".2f"
+            x_lbl = "Podania na połowie rywala / 1 kontakt w polu" if selected_lang == "PL" else "Opp Half Passes / 1 Box Touch"
+
+        fig_conv_bar = go.Figure(go.Bar(
+            x=df_bar_c[bar_col],
+            y=df_bar_c["Team"],
+            orientation="h",
+            marker_color=bar_color,
+            text=[f"{v:{fmt_txt}}" for v in df_bar_c[bar_col]],
+            textposition="outside",
+            textfont=dict(size=11, color="#FFFFFF")
+        ))
+        fig_conv_bar.add_vline(
+            x=df_bar_c[bar_col].mean(), line_dash="dash", line_color="#94A3B8",
+            annotation_text=f"Śr. / Avg: {df_bar_c[bar_col].mean():{fmt_txt}}",
+            annotation_position="bottom right"
+        )
+        fig_conv_bar.update_layout(
+            height=max(500, len(df_bar_c) * 26), template="plotly_dark",
+            paper_bgcolor="#0E1117", plot_bgcolor="#161B22",
+            xaxis=dict(title=x_lbl, range=[0, df_bar_c[bar_col].max() * 1.18 if df_bar_c[bar_col].max() > 0 else 1], gridcolor="#21262D"),
+            yaxis=dict(autorange="reversed"),
+            margin=dict(l=140, r=40, t=30, b=40)
+        )
+        st.plotly_chart(fig_conv_bar, use_container_width=True)
+
+        # WYKRES 3: Trend mecz po meczu dla wybranego zespołu
+        conv_matches = pass_matches.copy()
+        conv_matches["Touches_Per_Opp_Pass"] = conv_matches.apply(
+            lambda r: round(r["Box_Touches"] / r["Passes_Opp_Half"], 3) if r["Passes_Opp_Half"] > 0 else 0.0,
+            axis=1
+        )
+        render_metric_trend_chart(
+            matches_df=conv_matches,
+            team_stats=df_conv,
+            match_col="Touches_Per_Opp_Pass",
+            avg_col="Kontakty_na_podanie",
+            metric_label="Kontakty w polu / 1 podanie na połowie rywala" if selected_lang == "PL" else "Box Touches / 1 Opp Half Pass",
+            yaxis_title="Kontakty / Podanie" if selected_lang == "PL" else "Touches / Pass"
+        )
+    
 
 
 # =========================================================================
