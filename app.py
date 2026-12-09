@@ -4374,8 +4374,8 @@ with tab_druzyny:
         
         # FAZA PRZEJŚCIOWA, DEFENSIWA I WALKA
         ("Wygrane Pojedynki Ogółem", "Duels Won", "Duels_Won", "Pojedynki_Wygrane", False),
-        ("Pojedynki na Ziemi Wygrane", "Ground Duels Won", "Ground_Duels_Won", "Ground_Duels_Won", False),
-        ("Pojedynki w Powietrzu Wygrane", "Aerial Duels Won", "Aerial_Duels_Won", "Aerial_Duels_Won", False),
+        ("Pojedynki na Ziemi Wygrane", "Ground Duels Won", "Ground_Duels_Won", "Ground_Duels_Won_Mean", False),
+        ("Pojedynki w Powietrzu Wygrane", "Aerial Duels Won", "Aerial_Duels_Won", "Aerial_Duels_Won_Mean", False),
         ("Odbiory", "Tackles", "Tackles", "Odbiory", False),
         ("Przejęcia", "Interceptions", "Interceptions", "Przejecia", False),
         ("Obrony Bramkarza", "Goalkeeper Saves", "Keeper_Saves", "Keeper_Saves_Mean", False),
@@ -6235,6 +6235,8 @@ with tab_analiza_meczu:
     # Zestawienie w dwóch czytelnych, lekkich kolumnach
     col_diag_pos, col_diag_neg = st.columns(2)
 
+       
+
     with col_diag_pos:
         st.markdown(
             f"""<div style="background-color: #0E161B; border-left: 3px solid #10B981; padding: 6px 12px; margin-bottom: 8px; border-radius: 4px;">
@@ -6243,14 +6245,17 @@ with tab_analiza_meczu:
             unsafe_allow_html=True
         )
         if list_positives:
-            for item in list_positives[:5]:  # Pokazujemy do 5 najmocniejszych
-                st.markdown(
-                    f"""<div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #21262D; padding: 5px 2px; font-size: 12.5px;">
-                        <span><b style="color: #E2E8F0;">{item['label']}</b>: <span style="color: #FFFFFF; font-weight: 700;">{item['curr']}</span> <span style="color: #8B949E; font-size: 11px;">(norma: {item['base']})</span></span>
-                        <span style="background-color: #064E3B; color: #34D399; font-weight: 700; padding: 2px 7px; border-radius: 10px; font-size: 11px;">{item['pct']:+.0f}%</span>
-                    </div>""",
-                    unsafe_allow_html=True
-                )
+            pos_rows_html = "".join([
+                f'<div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #21262D; padding: 5px 2px; font-size: 12.5px;">'
+                f'<span><b style="color: #E2E8F0;">{item["label"]}</b>: <span style="color: #FFFFFF; font-weight: 700;">{item["curr"]}</span> <span style="color: #8B949E; font-size: 11px;">(norma: {item["base"]})</span></span>'
+                f'<span style="background-color: #064E3B; color: #34D399; font-weight: 700; padding: 2px 7px; border-radius: 10px; font-size: 11px;">{item["pct"]:+.0f}%</span>'
+                f'</div>'
+                for item in list_positives
+            ])
+            st.markdown(
+                f'<div style="max-height: 205px; overflow-y: auto; padding-right: 6px;">{pos_rows_html}</div>',
+                unsafe_allow_html=True
+            )
         else:
             st.caption("Brak statystyk przewyższających normę o min. 10%.")
 
@@ -6262,16 +6267,20 @@ with tab_analiza_meczu:
             unsafe_allow_html=True
         )
         if list_negatives:
-            for item in list_negatives[:5]:  # Pokazujemy do 5 najpoważniejszych
-                st.markdown(
-                    f"""<div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #21262D; padding: 5px 2px; font-size: 12.5px;">
-                        <span><b style="color: #E2E8F0;">{item['label']}</b>: <span style="color: #FFFFFF; font-weight: 700;">{item['curr']}</span> <span style="color: #8B949E; font-size: 11px;">(norma: {item['base']})</span></span>
-                        <span style="background-color: #7F1D1D; color: #F87171; font-weight: 700; padding: 2px 7px; border-radius: 10px; font-size: 11px;">{item['pct']:+.0f}%</span>
-                    </div>""",
-                    unsafe_allow_html=True
-                )
+            neg_rows_html = "".join([
+                f'<div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #21262D; padding: 5px 2px; font-size: 12.5px;">'
+                f'<span><b style="color: #E2E8F0;">{item["label"]}</b>: <span style="color: #FFFFFF; font-weight: 700;">{item["curr"]}</span> <span style="color: #8B949E; font-size: 11px;">(norma: {item["base"]})</span></span>'
+                f'<span style="background-color: #7F1D1D; color: #F87171; font-weight: 700; padding: 2px 7px; border-radius: 10px; font-size: 11px;">{item["pct"]:+.0f}%</span>'
+                f'</div>'
+                for item in list_negatives
+            ])
+            st.markdown(
+                f'<div style="max-height: 205px; overflow-y: auto; padding-right: 6px;">{neg_rows_html}</div>',
+                unsafe_allow_html=True
+            )
         else:
             st.caption("Brak statystyk spadających poniżej normy o min. 10%.")
+
 
     # Kompaktowy pasek defensywy i bramkarza (zamiast wielkiego pudła)
     sum_xgot_opp = analyzed_sample["xGOT_Against"].sum() if "xGOT_Against" in analyzed_sample.columns else 0.0
@@ -6308,20 +6317,35 @@ with tab_analiza_meczu:
     # Rejestr metryk z przypisaną parą: kolumna własna i kolumna rywala
     MATCH_REGISTRY_PAIRED = [
         # (Kategoria, Nazwa PL, Nazwa EN, Kolumna własna, Kolumna rywala, Kolumna w team_stats, Mniej=Lepiej, Format)
+        
         ("Bramki i xG", "Gole", "Goals", "Goals_For", "Goals_Against", "Gole_na_mecz", False, "int"),
+        ("Bramki i xG", "Gole Stracone", "Goals Conceded", "Goals_Against", "Goals_For", "Gole_stracone_na_mecz", True, "int"),
         ("Bramki i xG", "xG Ogólne", "Expected Goals (xG)", "xG_For", "xG_Against", "xG_na_mecz", False, "float"),
+        ("Bramki i xG", "xGA Ogólne (Dopuszczone)", "Expected Goals Against (xGA)", "xG_Against", "xG_For", "xGA_na_mecz", True, "float"),
         ("Bramki i xG", "xG z Gry Otwartej (OP)", "Open Play xG", "xG_OP_For", "xG_OP_Against", "xG_OP_na_mecz", False, "float"),
+        ("Bramki i xG", "xGA z Gry Otwartej (OP)", "Open Play xGA", "xG_OP_Against", "xG_OP_For", "xGA_OP_na_mecz", True, "float"),
         ("Bramki i xG", "xG ze SFG", "Set Play xG", "xG_SP_For", "xG_SP_Against", "xG_SP_na_mecz", False, "float"),
+        ("Bramki i xG", "xGA ze SFG", "Set Play xGA", "xG_SP_Against", "xG_SP_For", "xGA_SP_na_mecz", True, "float"),
         ("Bramki i xG", "npxG (bez karnych)", "Non-Penalty xG", "npxG_For", "npxG_Against", "npxG_na_mecz", False, "float"),
+        ("Bramki i xG", "npxGA (bez karnych)", "Non-Penalty xGA", "npxG_Against", "npxG_For", "npxGA_na_mecz", True, "float"),
         ("Bramki i xG", "Jakość Strzałów (xGOT)", "Shot Quality (xGOT)", "xGOT_For", "xGOT_Against", "xGOT_na_mecz", False, "float"),
+        ("Bramki i xG", "xAGOT (Strzały Celne Rywala)", "Opponent Shot Quality (xAGOT)", "xGOT_Against", "xGOT_For", "xAGOT_na_mecz", True, "float"),
+
 
         ("Strzały i Szesnastka", "Strzały Ogółem", "Total Shots", "Shots", "Shots_Against", "Strzaly_na_mecz", False, "int"),
+        ("Strzały i Szesnastka", "Strzały Ogółem Rywala", "Opponent Total Shots", "Shots_Against", "Shots", "Shots_Against_Mean", True, "int"),
         ("Strzały i Szesnastka", "Strzały Celne", "Shots on Target", "Shots_On_Target", "Shots_On_Target_Against", "Celne_strzaly", False, "int"),
+        ("Strzały i Szesnastka", "Strzały Celne Rywala", "Opponent Shots on Target", "Shots_On_Target_Against", "Shots_On_Target", "Shots_On_Target_Against_Mean", True, "int"),
         ("Strzały i Szesnastka", "Strzały z Pola Karnego", "Shots Inside Box", "Box_Shots", "Box_Shots_Against", "Strzaly_z_pola_karnego", False, "int"),
+        ("Strzały i Szesnastka", "Strzały Rywala z Pola Karnego", "Opponent Box Shots", "Box_Shots_Against", "Box_Shots", "Box_Shots_Against_Mean", True, "int"),
         ("Strzały i Szesnastka", "Strzały z Dystansu", "Outside Box Shots", "Outside_Box_Shots", "Outside_Box_Shots_Against", "Strzaly_zza_pola_karnego", False, "int"),
+        ("Strzały i Szesnastka", "Strzały Rywala z Dystansu", "Opponent Outside Box Shots", "Outside_Box_Shots_Against", "Outside_Box_Shots", "Outside_Box_Shots_Against_Mean", True, "int"),
         ("Strzały i Szesnastka", "Kontakty w Polu Karnym", "Box Touches", "Box_Touches", "Box_Touches_Against", "Box_Touches_Mean", False, "int"),
+        ("Strzały i Szesnastka", "Kontakty Rywala w Naszym Polu", "Opponent Box Touches", "Box_Touches_Against", "Box_Touches", "Box_Touches_Against_Mean", True, "int"),
         ("Strzały i Szesnastka", "Wielkie Szanse (Big Chances)", "Big Chances", "Big_Chances", "Big_Chances_Against", "Big_Chances", False, "int"),
+        ("Strzały i Szesnastka", "Wielkie Szanse Rywala", "Opponent Big Chances", "Big_Chances_Against", "Big_Chances", "Big_Chances_Against_Mean", True, "int"),
 
+        
         ("Dystrybucja i Podania", "Posiadanie Piłki (%)", "Ball Possession (%)", "Possession", "Possession", "Posiadanie", False, "pct"),
         ("Dystrybucja i Podania", "Podania Ogółem", "Total Passes", "Passes_Total", "Passes_Total_Against", "Podania_ogolem", False, "int"),
         ("Dystrybucja i Podania", "Celne Podania", "Accurate Passes", "Passes_Acc", "Passes_Acc_Against", "Podania_celne", False, "int"),
@@ -6329,16 +6353,20 @@ with tab_analiza_meczu:
         ("Dystrybucja i Podania", "Celne Długie Piłki", "Accurate Long Balls", "Long_Balls", "Long_Balls_Against", "Long_Balls_Mean", False, "int"),
 
         ("Pojedynki i Obrona", "Wygrane Pojedynki Ogółem", "Total Duels Won", "Duels_Won", "Duels_Won_Against", "Pojedynki_Wygrane", False, "int"),
-        ("Pojedynki i Obrona", "Wygrane Pojedynki na Ziemi", "Ground Duels Won", "Ground_Duels_Won", "Ground_Duels_Won_Against", "Ground_Duels_Won", False, "int"),
-        ("Pojedynki i Obrona", "Wygrane Pojedynki w Powietrzu", "Aerial Duels Won", "Aerial_Duels_Won", "Aerial_Duels_Won_Against", "Aerial_Duels_Won", False, "int"),
+        ("Pojedynki i Obrona", "Wygrane Pojedynki na Ziemi", "Ground Duels Won", "Ground_Duels_Won", "Ground_Duels_Won_Against", "Ground_Duels_Won_Mean", False, "int"),
+        ("Pojedynki i Obrona", "Wygrane Pojedynki w Powietrzu", "Aerial Duels Won", "Aerial_Duels_Won", "Aerial_Duels_Won_Against", "Aerial_Duels_Won_Mean", False, "int"),
+
         ("Pojedynki i Obrona", "Odbiory", "Tackles", "Tackles", "Tackles", "Odbiory", False, "int"),
         ("Pojedynki i Obrona", "Przejęcia", "Interceptions", "Interceptions", "Interceptions", "Przejecia", False, "int"),
         ("Pojedynki i Obrona", "Obrony Bramkarza", "Goalkeeper Saves", "Keeper_Saves", "Keeper_Saves_Against", "Keeper_Saves_Mean", False, "int"),
         ("Pojedynki i Obrona", "Rzuty Rożne", "Corners", "Corners", "Corners_Against", "Rzuty_Rozne", False, "int"),
 
+
         ("Dyscyplina", "Faule", "Fouls", "Fouls", "Fouls_Against", "Fouls_Mean", True, "int"),
         ("Dyscyplina", "Żółte Kartki", "Yellow Cards", "Yellow_Cards", "Yellow_Cards_Against", "Yellow_Cards_Mean", True, "int"),
         ("Dyscyplina", "Spalone", "Offsides", "Offsides", "Offsides", "Offsides_Mean", True, "int"),
+
+
     ]
 
     # Filtr kategorii
