@@ -3374,6 +3374,7 @@ with tab_druzyny:
         "14. Shots on Target: Team vs Conceded",
         "15. Accurate Long Balls: Team vs Opponent",
         "16. Ball Possession (%): Team vs Opponent",
+        "17. Shot Quality (xG / Shot): Team vs Opponent",
     ]
     team_modules_pl = [
         "1. Bilans Bramek: Strzelone vs Stracone",
@@ -3392,6 +3393,7 @@ with tab_druzyny:
         "14. Strzały Celne: Własne vs Dopuszczone",
         "15. Celne Długie Piłki: Własne vs Rywala",
         "16. Posiadanie Piłki (%): Własne vs Rywala",
+        "17. Jakość Strzałów (xG / Shot): Własne vs Rywala",
     ]
 
     team_view_category = st.selectbox(
@@ -3787,6 +3789,61 @@ with tab_druzyny:
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
         )
         st.plotly_chart(fig, use_container_width=True)
+
+        # 17. Jakość Strzałów (xG / Shot): Własne vs Rywala
+    elif team_view_category in [team_modules_en[16], team_modules_pl[16]]:
+        xg_shot_team = t_matches.apply(
+            lambda r: round(r["xG_For"] / r["Shots"], 3) if r["Shots"] > 0 else 0.0, axis=1
+        )
+        xg_shot_opp = t_matches.apply(
+            lambda r: round(r["xG_Against"] / r["Shots_Against"], 3) if r["Shots_Against"] > 0 else 0.0, axis=1
+        )
+        league_avg_xg_shot = team_stats["xG_na_strzal"].mean() if "xG_na_strzal" in team_stats.columns else 0.10
+
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(
+            x=t_matches["Kolejka"], y=xg_shot_team, mode="lines+markers",
+            name=f"{selected_prof_team} (xG / Shot)",
+            line=dict(color="#10B981", width=2.5),
+            marker=dict(size=9, color="#10B981", line=dict(width=1, color="#FFFFFF")),
+            hovertemplate=(
+                "<b>Kolejka %{x}</b><br>Rywal: " + t_matches["Opponent"] + " (" + t_matches["Venue"] + ")<br>xG / Shot własne: <b>%{y:.3f}</b><extra></extra>"
+                if selected_lang == "PL" else
+                "<b>Matchweek %{x}</b><br>Opponent: " + t_matches["Opponent"] + " (" + t_matches["Venue"] + ")<br>Team xG / Shot: <b>%{y:.3f}</b><extra></extra>"
+            )
+        ))
+        fig.add_trace(go.Scatter(
+            x=t_matches["Kolejka"], y=xg_shot_opp, mode="lines+markers",
+            name="Rywal (xG / Shot)" if selected_lang == "PL" else "Opponent (xG / Shot)",
+            line=dict(color="#EF4444", width=2.5),
+            marker=dict(size=9, color="#EF4444", line=dict(width=1, color="#FFFFFF")),
+            hovertemplate=(
+                "<b>Kolejka %{x}</b><br>Rywal: " + t_matches["Opponent"] + "<br>xG / Shot rywala: <b>%{y:.3f}</b><extra></extra>"
+                if selected_lang == "PL" else
+                "<b>Matchweek %{x}</b><br>Opponent: " + t_matches["Opponent"] + "<br>Opponent xG / Shot: <b>%{y:.3f}</b><extra></extra>"
+            )
+        ))
+        fig.add_hline(
+            y=league_avg_xg_shot, line_dash="dash", line_color="#64748B", line_width=1.2,
+            annotation_text=f"Śr. ligowa / League Avg: {league_avg_xg_shot:.3f}",
+            annotation_position="bottom right",
+            annotation_font=dict(size=10, color="#94A3B8")
+        )
+        max_xgs = max(xg_shot_team.max(), xg_shot_opp.max()) if len(t_matches) > 0 else 0.25
+        fig.update_layout(
+            height=430, template="plotly_dark", paper_bgcolor="#0E1117", plot_bgcolor="#161B22",
+            title=dict(
+                text=f"<b>{selected_prof_team} – Jakość Strzałów (xG / Shot): Własne vs Rywala</b>"
+                if selected_lang == "PL" else
+                f"<b>{selected_prof_team} – Shot Quality (xG / Shot): Team vs Opponent</b>",
+                font=dict(size=16, color="#FFFFFF"), x=0.03, y=0.95
+            ),
+            xaxis=dict(title="Numer Kolejki" if selected_lang == "PL" else "Matchweek", dtick=1, showgrid=True, gridcolor="#30363D"),
+            yaxis=dict(title="xG / Shot", range=[0, max(0.25, max_xgs * 1.2)], showgrid=True, gridcolor="#30363D"),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+        )
+        st.plotly_chart(fig, use_container_width=True)
+    
     
     # Raport kafelkowy (mini-tabele)
     st.markdown("---")
