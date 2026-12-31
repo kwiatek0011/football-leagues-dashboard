@@ -312,6 +312,14 @@ def load_and_process_team_data(file_path="Ekstraklasa 2026-2027.xlsx"):
         reds_a = get_col(row, "Red cards away")
         duels_tot_h = get_col(row, "Duels home")
         duels_tot_a = get_col(row, "Duels away")
+        dist_h = get_col(row, "Distance covered home")
+        dist_a = get_col(row, "Distance covered away")
+        run_h = get_col(row, "Running home")
+        run_a = get_col(row, "Running away")
+        sprint_km_h = get_col(row, "Sprinting home")
+        sprint_km_a = get_col(row, "Sprinting away")
+        sprints_n_h = get_col(row, "Number of sprints home")
+        sprints_n_a = get_col(row, "Number of sprints away")
 
         # Rekord gospodarza (Home)
         records.append({
@@ -378,6 +386,11 @@ def load_and_process_team_data(file_path="Ekstraklasa 2026-2027.xlsx"):
             "Yellow_Cards": yellows_h, "Yellow_Cards_Against": yellows_a,
             "Red_Cards": reds_h, "Red_Cards_Against": reds_a,
             "Duels_Total": duels_tot_h, "Duels_Total_Against": duels_tot_a,
+            "Distance_Covered": dist_h, "Distance_Covered_Against": dist_a,
+            "Running": run_h, "Running_Against": run_a,
+            "Sprinting": sprint_km_h, "Sprinting_Against": sprint_km_a,
+            "Sprints_Count": sprints_n_h, "Sprints_Count_Against": sprints_n_a,
+
             
         })
         
@@ -446,6 +459,11 @@ def load_and_process_team_data(file_path="Ekstraklasa 2026-2027.xlsx"):
             "Yellow_Cards": yellows_a, "Yellow_Cards_Against": yellows_h,
             "Red_Cards": reds_a, "Red_Cards_Against": reds_h,
             "Duels_Total": duels_tot_a, "Duels_Total_Against": duels_tot_h,
+            "Distance_Covered": dist_a, "Distance_Covered_Against": dist_h,
+            "Running": run_a, "Running_Against": run_h,
+            "Sprinting": sprint_km_a, "Sprinting_Against": sprint_km_h,
+            "Sprints_Count": sprints_n_a, "Sprints_Count_Against": sprints_n_h,
+
         })
         
     
@@ -542,6 +560,19 @@ def load_and_process_team_data(file_path="Ekstraklasa 2026-2027.xlsx"):
         Aerial_Duels_Won_Mean=("Aerial_Duels_Won", "mean"),
         Corners_Against_Mean=("Corners_Against", "mean"),
         Red_Cards_Mean=("Red_Cards", "mean"),
+        Distance_Covered_Mean=("Distance_Covered", "mean"),
+        Distance_Covered_Sum=("Distance_Covered", "sum"),
+        Distance_Covered_Against_Mean=("Distance_Covered_Against", "mean"),
+        Running_Mean=("Running", "mean"),
+        Running_Sum=("Running", "sum"),
+        Running_Against_Mean=("Running_Against", "mean"),
+        Sprinting_Mean=("Sprinting", "mean"),
+        Sprinting_Sum=("Sprinting", "sum"),
+        Sprinting_Against_Mean=("Sprinting_Against", "mean"),
+        Sprints_Count_Mean=("Sprints_Count", "mean"),
+        Sprints_Count_Sum=("Sprints_Count", "sum"),
+        Sprints_Count_Against_Mean=("Sprints_Count_Against", "mean"),
+
         
     ).reset_index()
     
@@ -600,6 +631,13 @@ def load_and_process_team_data(file_path="Ekstraklasa 2026-2027.xlsx"):
         lambda r: round(r["Box_Touches_Mean"] / r["Strzaly_z_pola_karnego"], 2) if r["Strzaly_z_pola_karnego"] > 0 else 0.0, axis=1
     )
     
+    team_stats["Distance_Diff"] = (team_stats["Distance_Covered_Mean"] - team_stats["Distance_Covered_Against_Mean"]).round(2)
+    team_stats["Sprints_Diff"] = (team_stats["Sprints_Count_Mean"] - team_stats["Sprints_Count_Against_Mean"]).round(1)
+    team_stats["High_Intensity_Pct"] = team_stats.apply(
+        lambda r: round(((r["Running_Mean"] + r["Sprinting_Mean"]) / r["Distance_Covered_Mean"]) * 100, 1)
+        if r["Distance_Covered_Mean"] > 0 else 0.0, axis=1
+    )
+
     return matches_df, team_stats
 
 def compute_team_stats(matches_subset):
@@ -695,6 +733,19 @@ def compute_team_stats(matches_subset):
         Aerial_Duels_Won_Mean=("Aerial_Duels_Won", "mean"),
         Corners_Against_Mean=("Corners_Against", "mean"),
         Red_Cards_Mean=("Red_Cards", "mean"),
+        Distance_Covered_Mean=("Distance_Covered", "mean"),
+        Distance_Covered_Sum=("Distance_Covered", "sum"),
+        Distance_Covered_Against_Mean=("Distance_Covered_Against", "mean"),
+        Running_Mean=("Running", "mean"),
+        Running_Sum=("Running", "sum"),
+        Running_Against_Mean=("Running_Against", "mean"),
+        Sprinting_Mean=("Sprinting", "mean"),
+        Sprinting_Sum=("Sprinting", "sum"),
+        Sprinting_Against_Mean=("Sprinting_Against", "mean"),
+        Sprints_Count_Mean=("Sprints_Count", "mean"),
+        Sprints_Count_Sum=("Sprints_Count", "sum"),
+        Sprints_Count_Against_Mean=("Sprints_Count_Against", "mean"),
+
     ).reset_index()
 
     t_stats["Bilans_Bramkowy"] = t_stats["Gole_Strzelone"] - t_stats["Gole_Stracone"]
@@ -714,6 +765,13 @@ def compute_team_stats(matches_subset):
     t_stats["Celnosc_strzalow_rywala_proc"] = t_stats.apply(lambda r: round((r["Shots_On_Target_Against_Mean"] / r["Shots_Against_Mean"]) * 100, 2) if r["Shots_Against_Mean"] > 0 else 0.0, axis=1)
     t_stats["Podania_na_gola"] = t_stats.apply(lambda r: round(r["Podania_ogolem"] / r["Gole_na_mecz"], 1) if r["Gole_na_mecz"] > 0 else 0.0, axis=1)
     t_stats["Podania_rywala_na_gola"] = t_stats.apply(lambda r: round(r["Passes_Total_Against_Mean"] / r["Gole_stracone_na_mecz"], 1) if r["Gole_stracone_na_mecz"] > 0 else 0.0, axis=1)
+
+    t_stats["Distance_Diff"] = (t_stats["Distance_Covered_Mean"] - t_stats["Distance_Covered_Against_Mean"]).round(2)
+    t_stats["Sprints_Diff"] = (t_stats["Sprints_Count_Mean"] - t_stats["Sprints_Count_Against_Mean"]).round(1)
+    t_stats["High_Intensity_Pct"] = t_stats.apply(
+        lambda r: round(((r["Running_Mean"] + r["Sprinting_Mean"]) / r["Distance_Covered_Mean"]) * 100, 1)
+        if r["Distance_Covered_Mean"] > 0 else 0.0, axis=1
+    )
 
     return t_stats.sort_values(by=["Punkty", "Bilans_Bramkowy", "Gole_Strzelone"], ascending=False).reset_index(drop=True)
 
@@ -1472,6 +1530,10 @@ else:
     page_main_title = f"{league_pure_title} - Zaawansowany Panel Analityczny"
     page_main_caption = "Panel analityczny oparty na danych meczowych FotMob • Sezon 2026/2027"
 
+
+has_physical_stats = (current_league["file"] == "Premier League 2026-2027.xlsx")
+
+
 st.title(page_main_title)
 st.caption(page_main_caption)
 st.markdown("---")
@@ -1495,9 +1557,9 @@ display_df[float_cols] = display_df[float_cols].round(2)
 display_df.columns = [col.replace("_", " ") for col in display_df.columns]
 
 # Zakładki
-tab_ogolne, tab_ofensywa, tab_defensywa, tab_podania, tab_druzyny, tab_h2h, tab_analiza_ligowa, tab_analiza_meczu, tab_asystent_ai, tab_zaleznosci = st.tabs([
+base_tab_labels = [
     t("tab_general"),
-    t("tab_offense"), 
+    t("tab_offense"),
     t("tab_defense"),
     t("tab_passing"),
     t("tab_teams"),
@@ -1506,8 +1568,21 @@ tab_ogolne, tab_ofensywa, tab_defensywa, tab_podania, tab_druzyny, tab_h2h, tab_
     " Analiza Meczu" if selected_lang == "PL" else " Match Analysis",
     " Asystent AI (Zapytania)" if selected_lang == "PL" else " AI Scout Copilot",
     t("tab_insights"),
-    
-]) 
+]
+
+if has_physical_stats:
+    base_tab_labels.insert(4, "🏃 Statystyki Fizyczne" if selected_lang == "PL" else "🏃 Physical Stats")
+    (
+        tab_ogolne, tab_ofensywa, tab_defensywa, tab_podania, tab_fizyczne,
+        tab_druzyny, tab_h2h, tab_analiza_ligowa, tab_analiza_meczu, tab_asystent_ai, tab_zaleznosci
+    ) = st.tabs(base_tab_labels)
+else:
+    tab_fizyczne = None
+    (
+        tab_ogolne, tab_ofensywa, tab_defensywa, tab_podania,
+        tab_druzyny, tab_h2h, tab_analiza_ligowa, tab_analiza_meczu, tab_asystent_ai, tab_zaleznosci
+    ) = st.tabs(base_tab_labels)
+
 
 # Słownik wspólnego formatowania kolumn
 
@@ -3285,6 +3360,257 @@ with tab_podania:
 
 
 # =========================================================================
+# TAB: STATYSTYKI FIZYCZNE (TYLKO PREMIER LEAGUE)
+# =========================================================================
+if tab_fizyczne is not None:
+    with tab_fizyczne:
+        st.header("🏃 Statystyki Fizyczne i Biegowe" if selected_lang == "PL" else "🏃 Physical & Running Stats")
+        st.caption(
+            "Analiza przebiegniętego dystansu, biegu wysokiej intensywności (Running) oraz sprintów (dystans i liczba) w Premier League."
+            if selected_lang == "PL" else
+            "Analysis of distance covered, high-intensity running, and sprinting volume across the Premier League."
+        )
+
+        # 1. Kontroler zakresu kolejek
+        max_gw_phys = int(matches_df["Kolejka"].max()) if ("Kolejka" in matches_df.columns and len(matches_df) > 0) else 10
+        col_f_phys1, col_f_phys2 = st.columns([1.6, 2.4])
+        with col_f_phys1:
+            gw_filter_phys = st.radio(
+                "Zakres meczów:" if selected_lang == "PL" else "Matchweek Scope:",
+                ["Cały sezon", "Stan po kolejce (1 do N)", "Tylko konkretna kolejka"] if selected_lang == "PL" else ["Full Season", "Up to Matchweek (1 to N)", "Single Matchweek"],
+                index=0,
+                horizontal=True,
+                key="radio_gw_filter_phys"
+            )
+        with col_f_phys2:
+            if "Stan po kolejce" in gw_filter_phys or "Up to" in gw_filter_phys:
+                target_gw_p = st.slider(
+                    "Wybierz stan po ilu kolejkach:" if selected_lang == "PL" else "State after matchweek:",
+                    min_value=1, max_value=max_gw_phys, value=min(4, max_gw_phys), step=1,
+                    key="slider_gw_cum_phys"
+                )
+                phys_matches = matches_df[matches_df["Kolejka"] <= target_gw_p].copy()
+                phys_team_stats = compute_team_stats(phys_matches)
+                st.caption(f"Pokazuję skumulowane statystyki fizyczne po **{target_gw_p}** kolejkach (1–{target_gw_p}).")
+            elif "Tylko konkretna" in gw_filter_phys or "Single" in gw_filter_phys:
+                target_gw_p = st.selectbox(
+                    "Wybierz kolejkę:" if selected_lang == "PL" else "Select matchweek:",
+                    list(range(1, max_gw_phys + 1)), index=0,
+                    key="sb_gw_single_phys"
+                )
+                phys_matches = matches_df[matches_df["Kolejka"] == target_gw_p].copy()
+                phys_team_stats = compute_team_stats(phys_matches)
+                st.caption(f"Pokazuję wyłącznie mecze z **{target_gw_p}.** kolejki.")
+            else:
+                phys_matches = matches_df.copy()
+                phys_team_stats = team_stats.copy()
+
+        st.markdown("---")
+
+        phys_opts_pl = [
+            "1. Tabela Zbiorcza Statystyk Fizycznych (Własne vs Rywal)",
+            "2. Przebiegnięty Dystans (Distance Covered, km / mecz)",
+            "3. Bieg / Running (km / mecz)",
+            "4. Dystans w Sprincie (Sprinting, km / mecz)",
+            "5. Liczba Sprintów (Number of Sprints / mecz)",
+            "6. Zestawienie: Własne vs Rywal (Dystans i Sprinty)",
+            "7. Matryca Intensywności: Dystans Ogółem vs Liczba Sprintów",
+            "8. Fizyczność a Gra: Korelacja z Punktami i Posiadaniem Piłki",
+        ]
+        phys_opts_en = [
+            "1. Full Physical Overview Table (Team vs Opponent)",
+            "2. Distance Covered (km / 90)",
+            "3. Running Distance (km / 90)",
+            "4. Sprinting Distance (km / 90)",
+            "5. Number of Sprints (/ 90)",
+            "6. Team vs Opponent Comparison (Distance & Sprints)",
+            "7. Intensity Matrix: Distance Covered vs Number of Sprints",
+            "8. Physical Output vs Points & Possession",
+        ]
+        phys_opts = phys_opts_pl if selected_lang == "PL" else phys_opts_en
+
+        phys_view = st.selectbox(
+            "Wybierz moduł analizy fizycznej:" if selected_lang == "PL" else "Select physical analysis view:",
+            phys_opts,
+            key="sb_phys_view"
+        )
+        st.markdown("---")
+
+        # 1. Tabela Zbiorcza
+        if phys_view == phys_opts[0]:
+            st.subheader("📋 Zestawienie Statystyk Fizycznych (Średnie na mecz)" if selected_lang == "PL" else "📋 Physical Performance Summary (Per 90)")
+            p_cols = [
+                "Team", "Mecze", "Distance_Covered_Mean", "Distance_Covered_Against_Mean", "Distance_Diff",
+                "Running_Mean", "Sprinting_Mean", "Sprints_Count_Mean", "Sprints_Count_Against_Mean",
+                "Sprints_Diff", "High_Intensity_Pct"
+            ]
+            st.dataframe(
+                phys_team_stats[p_cols].sort_values(by="Distance_Covered_Mean", ascending=False),
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "Team": "Team" if selected_lang == "EN" else "Drużyna",
+                    "Mecze": "MP" if selected_lang == "EN" else "M",
+                    "Distance_Covered_Mean": st.column_config.NumberColumn("Distance (km)" if selected_lang == "EN" else "Dystans (km)", format="%.2f"),
+                    "Distance_Covered_Against_Mean": st.column_config.NumberColumn("Opp Distance (km)" if selected_lang == "EN" else "Dystans rywala (km)", format="%.2f"),
+                    "Distance_Diff": st.column_config.NumberColumn("Dist. Diff" if selected_lang == "EN" else "Bilans km", format="%+.2f"),
+                    "Running_Mean": st.column_config.NumberColumn("Running (km)", format="%.2f"),
+                    "Sprinting_Mean": st.column_config.NumberColumn("Sprinting (km)", format="%.2f"),
+                    "Sprints_Count_Mean": st.column_config.NumberColumn("Sprints / 90" if selected_lang == "EN" else "Liczba sprintów", format="%.1f"),
+                    "Sprints_Count_Against_Mean": st.column_config.NumberColumn("Opp Sprints / 90" if selected_lang == "EN" else "Sprinty rywala", format="%.1f"),
+                    "Sprints_Diff": st.column_config.NumberColumn("Sprints Diff" if selected_lang == "EN" else "Bilans sprintów", format="%+.1f"),
+                    "High_Intensity_Pct": st.column_config.NumberColumn("High Intensity %" if selected_lang == "EN" else "Udział biegu+sprintu %", format="%.1f %%"),
+                }
+            )
+
+        # 2. Przebiegnięty Dystans
+        elif phys_view == phys_opts[1]:
+            st.subheader("Przebiegnięty Dystans (km / mecz)" if selected_lang == "PL" else "Distance Covered (km / 90)")
+            render_metric_bar_and_paper(
+                df=phys_team_stats, col_name="Distance_Covered_Mean",
+                title_chart="Distance Covered Rankings (km)",
+                title_paper="Distance Covered",
+                value_header="km / 90",
+                color_scale="Blues", sort_asc=False
+            )
+            render_metric_trend_chart(phys_matches, phys_team_stats, "Distance_Covered", "Distance_Covered_Mean", "Przebiegnięty Dystans (km)" if selected_lang == "PL" else "Distance Covered (km)", "km")
+
+        # 3. Bieg / Running
+        elif phys_view == phys_opts[2]:
+            st.subheader("Bieg / Running (km / mecz)" if selected_lang == "PL" else "Running Distance (km / 90)")
+            render_metric_bar_and_paper(
+                df=phys_team_stats, col_name="Running_Mean",
+                title_chart="Running Distance Rankings (km)",
+                title_paper="Running (km)",
+                value_header="Running km / 90",
+                color_scale="Greens", sort_asc=False
+            )
+            render_metric_trend_chart(phys_matches, phys_team_stats, "Running", "Running_Mean", "Bieg / Running (km)", "km")
+
+        # 4. Dystans w Sprincie
+        elif phys_view == phys_opts[3]:
+            st.subheader("Dystans w Sprincie / Sprinting (km / mecz)" if selected_lang == "PL" else "Sprinting Distance (km / 90)")
+            render_metric_bar_and_paper(
+                df=phys_team_stats, col_name="Sprinting_Mean",
+                title_chart="Sprinting Distance Rankings (km)",
+                title_paper="Sprinting (km)",
+                value_header="Sprinting km / 90",
+                color_scale="Oranges", sort_asc=False
+            )
+            render_metric_trend_chart(phys_matches, phys_team_stats, "Sprinting", "Sprinting_Mean", "Dystans w Sprincie (km)" if selected_lang == "PL" else "Sprinting (km)", "km")
+
+        # 5. Liczba Sprintów
+        elif phys_view == phys_opts[4]:
+            st.subheader("Liczba Sprintów na mecz" if selected_lang == "PL" else "Number of Sprints per Match")
+            render_metric_bar_and_paper(
+                df=phys_team_stats, col_name="Sprints_Count_Mean",
+                title_chart="Number of Sprints Rankings",
+                title_paper="Number of Sprints",
+                value_header="Sprints / 90" if selected_lang == "EN" else "Sprinty / 90",
+                color_scale="Reds", sort_asc=False
+            )
+            render_metric_trend_chart(phys_matches, phys_team_stats, "Sprints_Count", "Sprints_Count_Mean", "Liczba Sprintów" if selected_lang == "PL" else "Number of Sprints", "Sprinty" if selected_lang == "PL" else "Sprints")
+
+        # 6. Własne vs Rywal
+        elif phys_view == phys_opts[5]:
+            st.subheader("Własne vs Rywal (Średnia na mecz)" if selected_lang == "PL" else "Team vs Opponent Comparison (Per 90)")
+            vs_opts = ["Dystans Ogółem (km)", "Bieg / Running (km)", "Sprinty (km)", "Liczba Sprintów"] if selected_lang == "PL" else ["Distance Covered (km)", "Running (km)", "Sprinting (km)", "Number of Sprints"]
+            vs_choice = st.radio("Wybierz wskaźnik:" if selected_lang == "PL" else "Select metric:", vs_opts, horizontal=True, key="radio_phys_vs_opp_metric")
+
+            vs_map = {
+                vs_opts[0]: ("Distance_Covered_Mean", "Distance_Covered_Against_Mean", "{:.1f}", "km"),
+                vs_opts[1]: ("Running_Mean", "Running_Against_Mean", "{:.1f}", "km"),
+                vs_opts[2]: ("Sprinting_Mean", "Sprinting_Against_Mean", "{:.2f}", "km"),
+                vs_opts[3]: ("Sprints_Count_Mean", "Sprints_Count_Against_Mean", "{:.0f}", "sprintów" if selected_lang == "PL" else "sprints"),
+            }
+            c_own, c_opp, fmt_s, unit_s = vs_map[vs_choice]
+            df_vs = phys_team_stats.sort_values(by=c_own, ascending=False).reset_index(drop=True)
+
+            fig_vs = go.Figure()
+            fig_vs.add_trace(go.Bar(
+                y=df_vs["Team"], x=df_vs[c_own], orientation="h",
+                name="Własne" if selected_lang == "PL" else "Team",
+                marker_color="#38BDF8",
+                text=[fmt_s.format(v) for v in df_vs[c_own]], textposition="outside"
+            ))
+            fig_vs.add_trace(go.Bar(
+                y=df_vs["Team"], x=df_vs[c_opp], orientation="h",
+                name="Rywal" if selected_lang == "PL" else "Opponent",
+                marker_color="#EF4444",
+                text=[fmt_s.format(v) for v in df_vs[c_opp]], textposition="outside"
+            ))
+            fig_vs.update_layout(
+                barmode="group", height=640, template="plotly_dark",
+                paper_bgcolor="#0E1117", plot_bgcolor="#161B22",
+                title=dict(text=f"<b>{vs_choice}: Własne vs Rywal</b>" if selected_lang == "PL" else f"<b>{vs_choice}: Team vs Opponent</b>", x=0.03, y=0.96),
+                xaxis=dict(title=unit_s, showgrid=True, gridcolor="#21262D"),
+                yaxis=dict(autorange="reversed"),
+                legend=dict(orientation="h", y=1.02, x=1)
+            )
+            st.plotly_chart(fig_vs, use_container_width=True)
+
+        # 7. Matryca Intensywności
+        elif phys_view == phys_opts[6]:
+            st.subheader("Matryca Intensywności: Przebiegnięty Dystans vs Liczba Sprintów" if selected_lang == "PL" else "Intensity Matrix: Distance Covered vs Number of Sprints")
+            avg_d = phys_team_stats["Distance_Covered_Mean"].mean()
+            avg_sp = phys_team_stats["Sprints_Count_Mean"].mean()
+
+            fig_pm = go.Figure()
+            fig_pm.add_vline(x=avg_d, line_dash="dash", line_color="#475569")
+            fig_pm.add_hline(y=avg_sp, line_dash="dash", line_color="#475569")
+
+            for _, r in phys_team_stats.iterrows():
+                xv, yv = r["Distance_Covered_Mean"], r["Sprints_Count_Mean"]
+                col_pt = "#10B981" if (xv >= avg_d and yv >= avg_sp) else ("#EF4444" if (xv < avg_d and yv < avg_sp) else "#38BDF8")
+                fig_pm.add_trace(go.Scatter(
+                    x=[xv], y=[yv], mode="markers+text", text=[r["Team"]], textposition="top center",
+                    marker=dict(size=12, color=col_pt, line=dict(width=1, color="#0F172A")),
+                    hovertemplate=f"<b>{r['Team']}</b><br>Dystans: %{{x:.2f}} km<br>Sprinty: %{{y:.1f}}<br>Running: {r['Running_Mean']:.2f} km<extra></extra>",
+                    showlegend=False
+                ))
+            fig_pm.update_layout(
+                height=600, template="plotly_dark", paper_bgcolor="#0E1117", plot_bgcolor="#161B22",
+                xaxis=dict(title="Przebiegnięty Dystans (km / mecz)" if selected_lang == "PL" else "Distance Covered (km / 90)", showgrid=True, gridcolor="#21262D"),
+                yaxis=dict(title="Liczba Sprintów / mecz" if selected_lang == "PL" else "Number of Sprints / 90", showgrid=True, gridcolor="#21262D"),
+                margin=dict(l=60, r=40, t=40, b=50)
+            )
+            st.plotly_chart(fig_pm, use_container_width=True)
+
+        # 8. Fizyczność a Wyniki / Posiadanie
+        elif phys_view == phys_opts[7]:
+            st.subheader("Fizyczność a Styl i Wyniki" if selected_lang == "PL" else "Physical Output vs Results & Style")
+            c_px, c_py = st.columns(2)
+            x_map_phys = {
+                "Przebiegnięty Dystans (km)": "Distance_Covered_Mean",
+                "Bieg / Running (km)": "Running_Mean",
+                "Dystans w Sprincie (km)": "Sprinting_Mean",
+                "Liczba Sprintów": "Sprints_Count_Mean",
+            }
+            y_map_phys = {
+                "Punkty": "Punkty",
+                "Posiadanie Piłki (%)": "Posiadanie",
+                "xG / mecz": "xG_na_mecz",
+                "xGA / mecz": "xGA_na_mecz",
+            }
+            with c_px:
+                sel_px = st.selectbox("Oś X (Metryka fizyczna):" if selected_lang == "PL" else "X Axis (Physical):", list(x_map_phys.keys()), key="sb_phys_corr_x")
+            with c_py:
+                sel_py = st.selectbox("Oś Y (Wynik / Styl):" if selected_lang == "PL" else "Y Axis (Result / Style):", list(y_map_phys.keys()), key="sb_phys_corr_y")
+
+            col_px, col_py = x_map_phys[sel_px], y_map_phys[sel_py]
+            r_phys = phys_team_stats[col_px].corr(phys_team_stats[col_py])
+            st.metric("Korelacja Pearsona (r)" if selected_lang == "PL" else "Pearson Correlation (r)", f"{r_phys:+.2f}")
+
+            fig_pc = px.scatter(
+                phys_team_stats, x=col_px, y=col_py, text="Team",
+                template="plotly_dark", height=540,
+                labels={col_px: sel_px, col_py: sel_py}
+            )
+            fig_pc.update_traces(textposition="top center", marker=dict(size=12, color="#38BDF8"))
+            st.plotly_chart(fig_pc, use_container_width=True)
+
+
+# =========================================================================
 # TAB 5: STATYSTYKI DRUŻYN (PL / EN)
 # =========================================================================
 with tab_druzyny:
@@ -3396,6 +3722,11 @@ with tab_druzyny:
         "17. Jakość Strzałów (xG / Shot): Własne vs Rywala",
     ]
 
+    if has_physical_stats:
+        team_modules_en.append("18. Physical Stats (Distance / Running / Sprints)")
+        team_modules_pl.append("18. Statystyki Fizyczne (Dystans / Bieg / Sprinty)")
+
+    
     team_view_category = st.selectbox(
         "Select match-by-match module:" if selected_lang == "EN" else "Wybierz moduł analizy mecz po meczu:",
         team_modules_en if selected_lang == "EN" else team_modules_pl,
@@ -3843,6 +4174,72 @@ with tab_druzyny:
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
         )
         st.plotly_chart(fig, use_container_width=True)
+    
+        # 18. Statystyki Fizyczne (Tylko Premier League)
+    elif has_physical_stats and team_view_category in [team_modules_en[17], team_modules_pl[17]]:
+        phys_pills = (
+            ["Distance Covered (km)", "Running (km)", "Sprinting (km)", "Number of Sprints"]
+            if selected_lang == "EN" else
+            ["Przebiegnięty Dystans (km)", "Bieg / Running (km)", "Dystans w Sprincie (km)", "Liczba Sprintów"]
+        )
+        phys_sub = st.pills(
+            "Select physical metric:" if selected_lang == "EN" else "Wybierz statystykę biegową:",
+            phys_pills, default=phys_pills[0], key="pills_sub_physical"
+        )
+
+        if phys_sub == phys_pills[0]:
+            c_t, c_o, c_avg, col_l, y_lbl, fmt_h = "Distance_Covered", "Distance_Covered_Against", "Distance_Covered_Mean", "#38BDF8", "km", ".1f"
+        elif phys_sub == phys_pills[1]:
+            c_t, c_o, c_avg, col_l, y_lbl, fmt_h = "Running", "Running_Against", "Running_Mean", "#10B981", "km", ".1f"
+        elif phys_sub == phys_pills[2]:
+            c_t, c_o, c_avg, col_l, y_lbl, fmt_h = "Sprinting", "Sprinting_Against", "Sprinting_Mean", "#F59E0B", "km", ".2f"
+        else:
+            c_t, c_o, c_avg, col_l, y_lbl, fmt_h = "Sprints_Count", "Sprints_Count_Against", "Sprints_Count_Mean", "#A855F7", "Sprinty" if selected_lang == "PL" else "Sprints", ".0f"
+
+        lg_avg_phys = team_stats[c_avg].mean()
+
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(
+            x=t_matches["Kolejka"], y=t_matches[c_t], mode="lines+markers",
+            name=f"{selected_prof_team} (Własne)" if selected_lang == "PL" else f"{selected_prof_team} (Team)",
+            line=dict(color=col_l, width=2.5),
+            marker=dict(size=9, color=col_l, line=dict(width=1, color="#FFFFFF")),
+            hovertemplate=(
+                "<b>Kolejka %{x}</b><br>Rywal: " + t_matches["Opponent"] + " (" + t_matches["Venue"] + f")<br>{phys_sub}: <b>%{{y:{fmt_h}}}</b><extra></extra>"
+                if selected_lang == "PL" else
+                "<b>Matchweek %{x}</b><br>Opponent: " + t_matches["Opponent"] + " (" + t_matches["Venue"] + f")<br>{phys_sub}: <b>%{{y:{fmt_h}}}</b><extra></extra>"
+            )
+        ))
+        fig.add_trace(go.Scatter(
+            x=t_matches["Kolejka"], y=t_matches[c_o], mode="lines+markers",
+            name="Rywal" if selected_lang == "PL" else "Opponent",
+            line=dict(color="#EF4444", width=2.5),
+            marker=dict(size=9, color="#EF4444", line=dict(width=1, color="#FFFFFF")),
+            hovertemplate=(
+                "<b>Kolejka %{x}</b><br>Rywal: " + t_matches["Opponent"] + f"<br>Rywal ({phys_sub}): <b>%{{y:{fmt_h}}}</b><extra></extra>"
+                if selected_lang == "PL" else
+                "<b>Matchweek %{x}</b><br>Opponent: " + t_matches["Opponent"] + f"<br>Opponent ({phys_sub}): <b>%{{y:{fmt_h}}}</b><extra></extra>"
+            )
+        ))
+        fig.add_hline(
+            y=lg_avg_phys, line_dash="dash", line_color="#64748B", line_width=1.2,
+            annotation_text=f"Śr. ligowa / League Avg: {lg_avg_phys:{fmt_h}}",
+            annotation_position="bottom right",
+            annotation_font=dict(size=10, color="#94A3B8")
+        )
+        fig.update_layout(
+            height=430, template="plotly_dark", paper_bgcolor="#0E1117", plot_bgcolor="#161B22",
+            title=dict(
+                text=f"<b>{selected_prof_team} – {phys_sub}: Własne vs Rywala</b>" if selected_lang == "PL" else f"<b>{selected_prof_team} – {phys_sub}: Team vs Opponent</b>",
+                font=dict(size=16, color="#FFFFFF"), x=0.03, y=0.95
+            ),
+            xaxis=dict(title="Numer Kolejki" if selected_lang == "PL" else "Matchweek", dtick=1, showgrid=True, gridcolor="#30363D"),
+            yaxis=dict(title=y_lbl, showgrid=True, gridcolor="#30363D"),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+        )
+        st.plotly_chart(fig, use_container_width=True)
+
+    
     
     
     # Raport kafelkowy (mini-tabele)
@@ -8042,7 +8439,9 @@ with st.sidebar.expander("🛠️ Audyt brakujących kolumn z Excela"):
         "Blocked shots", "Accurate crosses", "Offsides", "Keeper saves", "Accurate long balls",
         "Touches in opposition box", "Total shots", "Shots on target", "Shots inside box",
         "Shots outside box", "Passes", "Accurate passes", "Corners", "Tackles", "Interceptions",
-        "Duels", "Blocks", "Clearances", "Fouls", "woodwork", "dribbles", "Throws", "cards", "Shots"
+        "Duels", "Blocks", "Clearances", "Fouls", "woodwork", "dribbles", "Throws", "cards", "Shots","Distance covered", 
+        "Running", "Sprinting", "Number of sprints"
+
     ]
     
     missing_cols = []
